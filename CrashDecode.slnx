@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="CrashDecode.Core/CrashDecode.Core.csproj" />
+    <Project Path="CrashDecode.Infrastructure/CrashDecode.Infrastructure.csproj" />
+  </Folder>
+  <Project Path="CrashDecode.API/CrashDecode.API.csproj" />
+</Solution>

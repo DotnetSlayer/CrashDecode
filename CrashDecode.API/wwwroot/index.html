@@ -1,0 +1,420 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CrashDecode — Incident Triage Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+                tailwind.config = {
+                    theme: {
+                        extend: {
+                            fontFamily: {
+                                sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                                mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                            }
+                        }
+                    }
+                };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090D16;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #090D16;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 3px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #334155;
+            }
+
+        .file-input::file-selector-button {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col selection:bg-sky-500/20 selection:text-sky-200">
+
+    <header class="border-b border-slate-800/90 bg-[#0B101B] sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-7 h-7 rounded-md bg-slate-900 border border-slate-700 flex items-center justify-center font-mono text-xs font-semibold text-sky-400">
+                    CD
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="font-semibold text-sm tracking-tight text-slate-100">CrashDecode</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="fillExample()" type="button"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/90 px-3 py-1.5 rounded-md transition-colors">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                    </svg>
+                    Carregar Exemplo
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <section class="lg:col-span-5 bg-[#0E1320] border border-slate-800/90 rounded-lg overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-800/90 flex items-center justify-between bg-[#111726]">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Entrada do Incidente</span>
+                    </div>
+                    <button onclick="clearForm()" type="button" class="text-[11px] text-slate-500 hover:text-slate-300 transition-colors">
+                        Limpar
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <div>
+                        <label for="title" class="block text-xs font-medium text-slate-300 mb-1.5">
+                            Título / Sintoma
+                        </label>
+                        <input id="title" type="text" placeholder="Ex: 502 Bad Gateway e falha de autenticação"
+                               class="w-full bg-[#090D16] border border-slate-800 focus:border-sky-500 focus:outline-none rounded-md px-3 py-2 text-sm text-slate-100 placeholder-slate-600 transition-colors" />
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="description" class="block text-xs font-medium text-slate-300">
+                                Logs, Stack Trace ou Relato
+                            </label>
+                            <span class="text-[11px] font-mono text-slate-500">Auto-sanitizado</span>
+                        </div>
+                        <textarea id="description" rows="8" placeholder="Cole logs brutos, saídas de terminal ou descrição técnica..."
+                                  class="w-full bg-[#090D16] border border-slate-800 focus:border-sky-500 focus:outline-none rounded-md p-3 text-xs font-mono leading-relaxed text-slate-200 placeholder-slate-600 transition-colors resize-y"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="imageInput" class="block text-xs font-medium text-slate-300">
+                                Captura de Tela <span class="text-slate-500 font-normal">(Opcional)</span>
+                            </label>
+                            <button id="clearImageBtn" onclick="clearImage()" type="button" class="hidden text-[11px] text-rose-400 hover:text-rose-300">
+                                Remover anexo
+                            </button>
+                        </div>
+                        <input id="imageInput" type="file" accept="image/*" onchange="handleImagePreview()"
+                               class="file-input w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-slate-700 file:text-xs file:font-medium file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 border border-slate-800 rounded-md bg-[#090D16] p-1.5" />
+                        <div id="imagePreviewBox" class="hidden mt-2.5 border border-slate-800 rounded-md overflow-hidden bg-[#090D16]">
+                            <img id="imagePreview" alt="Preview do anexo" class="max-h-36 w-full object-contain" />
+                        </div>
+                    </div>
+
+                    <div class="pt-1">
+                        <button onclick="analyze()" id="btnSubmit"
+                                class="w-full bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white text-sm font-medium py-2.5 px-4 rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg id="iconIdle" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <svg id="iconLoading" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            <span id="btnText">Analisar Incidente</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="lg:col-span-7">
+
+                <div id="emptyState" class="bg-[#0E1320] border border-slate-800/90 border-dashed rounded-lg p-10 text-center flex flex-col items-center justify-center min-h-[460px]">
+                    <div class="w-10 h-10 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-sm font-medium text-slate-300">Nenhum diagnóstico gerado</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mt-1 leading-relaxed">
+                        Preencha os detalhes do erro ao lado ou clique em <span class="text-slate-300 font-medium">Carregar Exemplo</span> para executar a triagem estruturada.
+                    </p>
+                </div>
+
+                <div id="resultBox" class="hidden bg-[#0E1320] border border-slate-800/90 rounded-lg overflow-hidden">
+
+                    <div class="px-5 py-3.5 border-b border-slate-800/90 bg-[#111726] flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="badgeCategory" class="px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800 text-slate-200 border border-slate-700"></span>
+                            <span id="badgeSeverity" class="px-2.5 py-1 rounded text-xs font-mono font-medium border"></span>
+                            <span id="badgeConfidence" class="px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800/80 text-sky-300 border border-slate-700"></span>
+                        </div>
+
+                        <button onclick="copyText(latestMarkdown, 'copyMdLabel')" type="button"
+                                class="inline-flex items-center gap-1.5 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-md transition-colors">
+                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span id="copyMdLabel">Exportar Markdown</span>
+                        </button>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+
+                        <div id="escalationBanner" class="hidden flex items-start gap-3 p-3.5 rounded-md bg-rose-950/40 border border-rose-500/40 text-xs">
+                            <svg class="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.34 16a2 2 0 001.73 3z" />
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-rose-300">Escalonamento Humano Recomendado</p>
+                                <p id="escalationReason" class="text-rose-200/80 mt-0.5 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                        <div id="telemetryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+                        <div>
+                            <h3 class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                                Causa Raiz Provável
+                            </h3>
+                            <div class="bg-[#090D16] border border-slate-800/90 rounded-md p-3.5">
+                                <p id="rootCause" class="text-sm text-slate-200 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                                Plano de Ação Recomendado
+                            </h3>
+                            <ol id="stepsList" class="space-y-2 text-sm text-slate-200"></ol>
+                        </div>
+
+                        <div id="commandsSection" class="hidden">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <h3 class="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                                    Comandos Diagnósticos (Somente Leitura)
+                                </h3>
+                                <button onclick="copyText(latestCommands, 'copyCmdLabel')" type="button"
+                                        class="text-[11px] font-mono text-slate-400 hover:text-slate-200 transition-colors">
+                                    <span id="copyCmdLabel">Copiar comandos</span>
+                                </button>
+                            </div>
+                            <pre id="commandsBox" class="bg-[#060911] p-3.5 rounded-md border border-slate-800 text-xs font-mono text-emerald-400 overflow-x-auto leading-relaxed"></pre>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <h3 class="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                                    Rascunho de Resposta ao Solicitante
+                                </h3>
+                                <button onclick="copyText(latestDraft, 'copyDraftLabel')" type="button"
+                                        class="text-[11px] font-mono text-slate-400 hover:text-slate-200 transition-colors">
+                                    <span id="copyDraftLabel">Copiar resposta</span>
+                                </button>
+                            </div>
+                            <div class="bg-[#090D16] border border-slate-800/90 rounded-md p-3.5">
+                                <p id="userDraft" class="text-sm text-slate-300 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+                let latestMarkdown = '';
+                let latestCommands = '';
+                let latestDraft = '';
+
+                function fillExample() {
+                    document.getElementById('title').value = '502 Bad Gateway e falha de autenticação no serviço interno';
+                    document.getElementById('description').value =
+                        'Usuário admin@empresa.local relatou erro às 14:20 no host 10.0.15.42.\n' +
+                        'Auth header: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test_token_123456.\n' +
+                        'Upstream connection refused on 192.168.1.80:8080.';
+                }
+
+                function clearForm() {
+                    document.getElementById('title').value = '';
+                    document.getElementById('description').value = '';
+                    clearImage();
+                }
+
+                function handleImagePreview() {
+                    const input = document.getElementById('imageInput');
+                    const box = document.getElementById('imagePreviewBox');
+                    const img = document.getElementById('imagePreview');
+                    const clearBtn = document.getElementById('clearImageBtn');
+
+                    if (input.files && input.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            img.src = e.target.result;
+                            box.classList.remove('hidden');
+                            clearBtn.classList.remove('hidden');
+                        };
+                        reader.readAsDataURL(input.files[0]);
+                    } else {
+                        clearImage();
+                    }
+                }
+
+                function clearImage() {
+                    document.getElementById('imageInput').value = '';
+                    document.getElementById('imagePreview').src = '';
+                    document.getElementById('imagePreviewBox').classList.add('hidden');
+                    document.getElementById('clearImageBtn').classList.add('hidden');
+                }
+
+                async function copyText(text, labelId) {
+                    if (!text) return;
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        const el = document.getElementById(labelId);
+                        const prev = el.innerText;
+                        el.innerText = 'Copiado';
+                        setTimeout(() => { el.innerText = prev; }, 1600);
+                    } catch {
+                        alert('Não foi possível copiar para a área de transferência.');
+                    }
+                }
+
+                function severityStyles(severity) {
+                    const s = (severity || '').toLowerCase();
+                    if (s.includes('crit') || s.includes('alta') || s.includes('high'))
+                        return 'bg-rose-950/60 text-rose-300 border-rose-500/40';
+                    if (s.includes('med') || s.includes('mid'))
+                        return 'bg-amber-950/60 text-amber-300 border-amber-500/40';
+                    return 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40';
+                }
+
+                function setLoading(isLoading) {
+                    const btn = document.getElementById('btnSubmit');
+                    const iconIdle = document.getElementById('iconIdle');
+                    const iconLoading = document.getElementById('iconLoading');
+                    const btnText = document.getElementById('btnText');
+
+                    btn.disabled = isLoading;
+                    iconIdle.classList.toggle('hidden', isLoading);
+                    iconLoading.classList.toggle('hidden', !isLoading);
+                    btnText.innerText = isLoading ? 'Processando triagem...' : 'Analisar Incidente';
+                }
+
+                async function analyze() {
+                    setLoading(true);
+
+                    const fileInput = document.getElementById('imageInput');
+                    let imageBase64 = null, imageMimeType = null;
+
+                    if (fileInput.files.length > 0) {
+                        const file = fileInput.files[0];
+                        imageMimeType = file.type;
+                        imageBase64 = await new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result.split(',')[1]);
+                            reader.readAsDataURL(file);
+                        });
+                    }
+
+                    try {
+                        const res = await fetch('/api/analyze', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                title: document.getElementById('title').value,
+                                description: document.getElementById('description').value,
+                                imageBase64,
+                                imageMimeType
+                            })
+                        });
+
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.detail || data.error || 'Falha ao processar incidente');
+
+                        latestMarkdown = data.markdownExport || '';
+                        latestCommands = (data.diagnosticCommands || []).join('\n');
+                        latestDraft = data.responseDraftForUser || '';
+
+                        document.getElementById('badgeCategory').innerText = data.category;
+                        const sevBadge = document.getElementById('badgeSeverity');
+                        sevBadge.innerText = `Severidade: ${data.severity}`;
+                        sevBadge.className = `px-2.5 py-1 rounded text-xs font-mono font-medium border ${severityStyles(data.severity)}`;
+                        document.getElementById('badgeConfidence').innerText = `Confiança: ${data.confidenceScore}%`;
+
+                        const escBanner = document.getElementById('escalationBanner');
+                        if (data.requiresHumanEscalation) {
+                            document.getElementById('escalationReason').innerText = data.escalationReason;
+                            escBanner.classList.remove('hidden');
+                        } else {
+                            escBanner.classList.add('hidden');
+                        }
+
+                        const t = data.telemetry;
+                        document.getElementById('telemetryBar').innerHTML = `
+                            <div class="bg-[#090D16] border border-slate-800/90 rounded-md px-3 py-2">
+                                <p class="text-[10px] font-mono uppercase text-slate-500">Modelo</p>
+                                <p class="text-xs font-mono font-medium text-slate-200 mt-0.5 truncate" title="${t.modelUsed}">${t.modelUsed}</p>
+                            </div>
+                            <div class="bg-[#090D16] border border-slate-800/90 rounded-md px-3 py-2">
+                                <p class="text-[10px] font-mono uppercase text-slate-500">Latência</p>
+                                <p class="text-xs font-mono font-medium text-slate-200 mt-0.5">${t.elapsedMilliseconds} ms</p>
+                            </div>
+                            <div class="bg-[#090D16] border border-slate-800/90 rounded-md px-3 py-2">
+                                <p class="text-[10px] font-mono uppercase text-slate-500">Tokens</p>
+                                <p class="text-xs font-mono font-medium text-slate-200 mt-0.5">${t.totalTokens}</p>
+                            </div>
+                            <div class="bg-[#090D16] border border-slate-800/90 rounded-md px-3 py-2">
+                                <p class="text-[10px] font-mono uppercase text-slate-500">PII Mascarados</p>
+                                <p class="text-xs font-mono font-medium text-emerald-400 mt-0.5">${t.redactedItemsCount}</p>
+                            </div>
+                        `;
+
+                        document.getElementById('rootCause').innerText = data.rootCauseSummary;
+                        document.getElementById('userDraft').innerText = latestDraft;
+
+                        const ol = document.getElementById('stepsList');
+                        ol.innerHTML = '';
+                        (data.suggestedSteps || []).forEach((step, i) => {
+                            const li = document.createElement('li');
+                            li.className = 'flex items-start gap-2.5 bg-[#090D16] border border-slate-800/80 rounded-md px-3 py-2.5';
+                            li.innerHTML = `
+                                <span class="flex-shrink-0 font-mono text-xs font-semibold text-sky-400 mt-0.5">${String(i + 1).padStart(2, '0')}.</span>
+                                <span class="text-slate-200 text-sm leading-relaxed">${step}</span>
+                            `;
+                            ol.appendChild(li);
+                        });
+
+                        const cmdSection = document.getElementById('commandsSection');
+                        if (latestCommands) {
+                            document.getElementById('commandsBox').innerText = latestCommands;
+                            cmdSection.classList.remove('hidden');
+                        } else {
+                            cmdSection.classList.add('hidden');
+                        }
+
+                        document.getElementById('emptyState').classList.add('hidden');
+                        document.getElementById('resultBox').classList.remove('hidden');
+                    } catch (err) {
+                        alert(err.message);
+                    } finally {
+                        setLoading(false);
+                    }
+                }
+    </script>
+</body>
+</html>
